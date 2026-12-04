@@ -20,7 +20,7 @@ body{background-color:var(--p5-black);color:#fff;font-family:'Inter',sans-serif;
 .p5-btn-red{background:var(--p5-red);color:#fff;clip-path:polygon(3% 0,100% 4%,97% 100%,0 96%);box-shadow:3px 3px 0 #000;transition:all .12s}
 .p5-btn-red:active,.p5-btn-white:active{transform:translateY(2px) scale(.97)}
 .p5-btn-white{background:#fff;color:#0D0D0D;clip-path:polygon(2% 2%,98% 0,100% 98%,0 96%);box-shadow:3px 3px 0 var(--p5-red);transition:all .12s}
-#user-star-polygon{filter:drop-shadow(0 0 8px rgba(255,200,0,.55))}
+#user-star-g{filter:drop-shadow(0 0 6px rgba(255,200,0,.45))}
 .halftone-bg{background-image:radial-gradient(#D91616 1.5px,transparent 1.5px);background-size:10px 10px}
 .p5-asset-icon{width:28px;height:20px;object-fit:contain;border-radius:3px;background:#0D0D0D;padding:1px;border:1px solid rgba(0,0,0,.45);flex-shrink:0}
 @keyframes rankUpSlam{0%{opacity:0;transform:scale(2.6) rotate(-14deg)}22%{opacity:1;transform:scale(.95) rotate(-6deg)}32%{transform:scale(1.05) rotate(-7deg)}80%{opacity:1;transform:scale(1) rotate(-6deg)}100%{opacity:0;transform:scale(1.15) translateY(-30px) rotate(-4deg)}}
@@ -68,8 +68,7 @@ body.p5-lock [data-add],body.p5-lock .p5-btn-red{opacity:.4;filter:grayscale(.6)
       <svg id="p5-star-svg" viewBox="-210 -195 420 390" class="w-full h-full max-w-[440px] overflow-visible">
         <g id="star-rings-group"></g>
         <g id="star-axes-group" opacity="0.25"></g>
-        <polygon id="user-star-polygon" points="0,-30 8,-10 28,-9 13,4 17,24 0,12 -17,24 -13,4 -28,-9 -8,-10" fill="rgba(255,200,0,0.88)" stroke="#FFF275" stroke-width="2.5" stroke-linejoin="round" />
-        <polygon points="0,-12 3.5,-4 11.5,-3.7 5.2,1.6 7,9.7 0,5 -7,9.7 -5.2,1.6 -11.5,-3.7 -3.5,-4" fill="#FFE600" opacity="0.9" />
+        <g id="user-star-g"></g>
       </svg>
     </div>
     <div class="relative z-10 mt-2 pt-2.5 border-t border-neutral-800/90"><div id="quick-bar" class="grid grid-cols-5 gap-1.5"></div></div>
@@ -250,15 +249,41 @@ function buildStatic(){
  $('modal-btns').innerHTML=[[1,'♪'],[2,'♪♪'],[3,'♪♪♪']].map(function(n){return '<button data-add="1" onclick="confirmModalAdd('+n[0]+')" class="'+(n[0]===3?'bg-[#D91616] border-2 border-white text-white':'bg-neutral-900 border-2 border-[#FFC800] text-[#FFC800]')+' rounded-lg py-3 flex flex-col items-center"><span class="font-anton text-xl">'+n[1]+'</span><span class="font-barlow font-extrabold text-xs uppercase">+'+n[0]+' PTS</span></button>'}).join('');
  $('edit-grid').innerHTML=STAT_ORDER.map(function(k){return '<div><label class="text-[10px] font-barlow uppercase text-neutral-400 block">'+SHORT[k][0]+'</label><input id="edit-'+k+'" type="number" min="0" class="w-full bg-neutral-900 border border-neutral-700 rounded py-1 text-center text-sm font-bold text-white" /></div>'}).join('');
 }
+/* estrela do jogador: facetada (lado claro/escuro), mini-estrela central e pontos de rank, como no jogo */
+function drawUserStar(R){
+ const n=5,VAL=VALLEY,PI5=Math.PI/5;
+ const ang=function(i){return STAT_CONFIG[STAT_ORDER[i]].angleDeg*Math.PI/180};
+ const P=function(a,r){return [Math.cos(a)*r,Math.sin(a)*r]};
+ const f=function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)};
+ const tip=[],val=[];
+ for(let i=0;i<n;i++){tip.push(P(ang(i),R[i]));val.push(P(ang(i)+PI5,Math.min(VAL*(R[i]+R[(i+1)%n])/2,.85*Math.min(R[i],R[(i+1)%n]))))}
+ const outline=[];for(let i=0;i<n;i++){outline.push(f(tip[i]),f(val[i]))}
+ let s='<polygon points="'+outline.join(' ')+'" fill="#D48F06" stroke="#D48F06" stroke-width="1" stroke-linejoin="round"/>';
+ for(let i=0;i<n;i++){
+  s+='<polygon points="0,0 '+f(val[(i+n-1)%n])+' '+f(tip[i])+'" fill="#FFCB2E" stroke="#FFCB2E" stroke-width=".5" stroke-linejoin="round"/>';
+  s+='<polygon points="0,0 '+f(tip[i])+' '+f(val[i])+'" fill="#E8A00F" stroke="#E8A00F" stroke-width=".5" stroke-linejoin="round"/>';
+ }
+ const rc=Math.min(MAX_R*.28,Math.min.apply(null,R)*.5);
+ for(let i=0;i<n;i++){
+  const t=P(ang(i),rc),a=P(ang(i)-PI5,VAL*rc),b=P(ang(i)+PI5,VAL*rc);
+  s+='<polygon points="0,0 '+f(a)+' '+f(t)+'" fill="#FFE88A" stroke="#FFE88A" stroke-width=".4" stroke-linejoin="round"/>';
+  s+='<polygon points="0,0 '+f(t)+' '+f(b)+'" fill="#F7C948" stroke="#F7C948" stroke-width=".4" stroke-linejoin="round"/>';
+ }
+ s+='<polygon points="'+outline.join(' ')+'" fill="none" stroke="#8A5A00" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/>';
+ for(let i=0;i<n;i++){for(let l=1;l<=5;l++){
+  const r=l/5*MAX_R;
+  if(r>rc*1.3&&r<R[i]-5){const p=P(ang(i),r);s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.9" fill="#6B5A2B" fill-opacity=".85"/>'}
+ }}
+ $('user-star-g').innerHTML=s;
+}
 let curR=null,starRaf;
 function animateStar(to){
- const poly=$('user-star-polygon');
- if(!curR){curR=to.slice();poly.setAttribute('points',buildStarPolygonPoints(to));return}
+  if(!curR){curR=to.slice();drawUserStar(to);return}
  const from=curR.slice(),t0=performance.now();cancelAnimationFrame(starRaf);
  function step(now){
   const p=Math.min(1,(now-t0)/650),q=p-1,e=1+2.70158*q*q*q+1.70158*q*q;
   curR=from.map(function(f,i){return f+(to[i]-f)*e});
-  poly.setAttribute('points',buildStarPolygonPoints(curR));
+  drawUserStar(curR);
   if(p<1)starRaf=requestAnimationFrame(step);else curR=to.slice();
  }
  starRaf=requestAnimationFrame(step);
