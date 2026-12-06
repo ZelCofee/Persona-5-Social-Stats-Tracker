@@ -14,15 +14,6 @@ estrela de stats crescer. Projeto de fã, feito para uso pessoal.
 - **Notificações (Android):** os lembretes viram notificações mesmo com o app fechado e são reagendados depois de reiniciar o celular.
 - Os dados ficam salvos no próprio navegador (`localStorage`).
 
-## Como usar
-- Abra o `index.html` no navegador (precisa de internet para carregar o Tailwind e as fontes), ou
-- publique no **GitHub Pages**:
-  1. Crie um repositório no GitHub e envie estes arquivos (**Add file → Upload files**).
-  2. Vá em **Settings → Pages**.
-  3. Em **Build and deployment**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`, e salve.
-  4. Depois de ~1 minuto o site fica em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
-- No celular, abra o link e use **Adicionar à tela inicial** para ter um ícone de app.
-
 ## Estrutura
 ```
 index.html   ← a aplicação inteira (HTML, CSS, JS, imagens, sons e animações embutidos)
