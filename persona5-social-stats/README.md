@@ -31,10 +31,6 @@ index.html   ← a aplicação inteira (HTML, CSS, JS, imagens, sons e animaçõ
 Tudo está num único arquivo (~2,8 MB). Dentro do `<script>` estão as configurações que você pode editar:
 `STAT_CONFIG` (ranks e pontos de cada atributo) e `DEFAULT_PRESETS` (missões iniciais).
 
-## Aviso sobre direitos autorais
-Persona 5 e seus nomes, logotipo, artes e sons pertencem à Atlus / SEGA. Este é um projeto de fã, sem fins
-comerciais, e **não é afiliado nem endossado** por elas. O `index.html` embute o logotipo, imagens e sons do jogo.
-Se for tornar o repositório **público**, considere remover esses arquivos ou deixar o repositório **privado**.
 
 ## Android (app + widgets + lembretes)
 O app Android fica em `android/` (abra essa pasta no Android Studio e rode ▶). Ele abre a página
