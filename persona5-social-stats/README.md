@@ -14,15 +14,6 @@ estrela de stats crescer. Projeto de fã, feito para uso pessoal.
 - **Notificações (Android):** os lembretes viram notificações mesmo com o app fechado e são reagendados depois de reiniciar o celular.
 - Os dados ficam salvos no próprio navegador (`localStorage`).
 
-## Como usar
-- Abra o `index.html` no navegador (precisa de internet para carregar o Tailwind e as fontes), ou
-- publique no **GitHub Pages**:
-  1. Crie um repositório no GitHub e envie estes arquivos (**Add file → Upload files**).
-  2. Vá em **Settings → Pages**.
-  3. Em **Build and deployment**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`, e salve.
-  4. Depois de ~1 minuto o site fica em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
-- No celular, abra o link e use **Adicionar à tela inicial** para ter um ícone de app.
-
 ## Estrutura
 ```
 index.html   ← a aplicação inteira (HTML, CSS, JS, imagens, sons e animações embutidos)
@@ -31,10 +22,6 @@ index.html   ← a aplicação inteira (HTML, CSS, JS, imagens, sons e animaçõ
 Tudo está num único arquivo (~2,8 MB). Dentro do `<script>` estão as configurações que você pode editar:
 `STAT_CONFIG` (ranks e pontos de cada atributo) e `DEFAULT_PRESETS` (missões iniciais).
 
-## Aviso sobre direitos autorais
-Persona 5 e seus nomes, logotipo, artes e sons pertencem à Atlus / SEGA. Este é um projeto de fã, sem fins
-comerciais, e **não é afiliado nem endossado** por elas. O `index.html` embute o logotipo, imagens e sons do jogo.
-Se for tornar o repositório **público**, considere remover esses arquivos ou deixar o repositório **privado**.
 
 ## Android (app + widgets + lembretes)
 O app Android fica em `android/` (abra essa pasta no Android Studio e rode ▶). Ele abre a página
