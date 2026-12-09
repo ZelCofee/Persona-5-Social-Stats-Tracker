@@ -65,6 +65,32 @@
                 android:resource="@xml/p5_missions_info" />
         </receiver>
 
+        <!-- Widget 3: Calendário Mini (2x2) -->
+        <receiver
+            android:name="com.p5.socialstats.P5WidgetMini"
+            android:exported="false"
+            android:label="P5 Calendário Mini (2x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/p5_widget_mini_info" />
+        </receiver>
+
+        <!-- Widget 4: Calendário Grande (4x4) -->
+        <receiver
+            android:name="com.p5.socialstats.P5WidgetGrande"
+            android:exported="false"
+            android:label="P5 Calendário Grande (4x4)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/p5_widget_grande_info" />
+        </receiver>
+
         <service
             android:name="com.p5.socialstats.MissionsService"
             android:exported="false"
