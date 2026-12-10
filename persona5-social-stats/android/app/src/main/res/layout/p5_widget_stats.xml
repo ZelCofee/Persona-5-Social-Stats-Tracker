@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget transparente: uma imagem (estrela + etiquetas) e, por cima, áreas de toque invisíveis.
+  Os pesos abaixo precisam bater com CELL_X / CELL_Y / CELL_W do StarRenderer.kt.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/p5_star"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Social stats"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Topo: Knowledge -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="15"
+            android:orientation="horizontal">
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="25" />
+            <FrameLayout android:id="@+id/p5_cell_knowledge" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="50" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="25" />
+        </LinearLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="12" />
+
+        <!-- Laterais: Charm (esquerda) e Guts (direita) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="16"
+            android:orientation="horizontal">
+            <FrameLayout android:id="@+id/p5_cell_charm" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="36" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="28" />
+            <FrameLayout android:id="@+id/p5_cell_guts" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="36" />
+        </LinearLayout>
+
+        <!-- Meio da estrela: abre o app -->
+        <FrameLayout
+            android:id="@+id/p5_cell_center"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="41" />
+
+        <!-- Base: Kindness (esquerda) e Proficiency (direita) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="16"
+            android:orientation="horizontal">
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2" />
+            <FrameLayout android:id="@+id/p5_cell_kindness" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="38" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="22" />
+            <FrameLayout android:id="@+id/p5_cell_proficiency" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="38" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
