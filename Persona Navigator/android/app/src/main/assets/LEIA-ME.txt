@@ -1,0 +1,8 @@
+Gera velvet_room.js (sala otimizada) a partir do velvet_room.fbx do seu pacote velvet_room_3d.zip.
+Só precisa ser refeito se você trocar a sala ou a região de câmera (ALLOW em bake.js e LIM no index.html).
+
+Estrutura esperada (pasta de trabalho):
+  lib/three.module.js  lib/addons/   models/velvet_room.fbx   textures/   tools/ (bake.html bake.js pack.py)
+1) servidor estático na raiz:      python3 -m http.server 8767
+2) node tools/bake.js 8767 bake_out.json     (precisa de playwright; leva ~1 min)
+3) python3 tools/pack.py bake_out.json textures/ . 512     (precisa de numpy e pillow; 512 = lado máx. das texturas)

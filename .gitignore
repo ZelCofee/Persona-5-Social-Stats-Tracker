@@ -1,2 +1,13 @@
 /persona5-social-stats/android/node_modules
 /persona5-social-stats/node_modules/@capacitor/android/capacitor/build
+
+node_modules/
+dist/
+.idea/
+.DS_Store
+*.iml
+*.keystore        ← NUNCA commitar keystore de assinatura Android
+*.jks
+/local.properties
+.gradle/
+build/

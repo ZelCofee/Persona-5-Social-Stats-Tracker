@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Localização / GPS -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Lembretes do calendário -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Android 13+: permite horário exato sem o usuário precisar liberar "Alarmes e lembretes" -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/p5_icon"
+        android:label="Persona Navigator"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name="com.p5.socialstats.MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- NOVO: painel de pontos aberto pelos botões do widget (transparente, fecha sozinho) -->
+        <activity
+            android:name="com.p5.socialstats.QuickAddActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Widget 1: estrela de stats -->
+        <receiver
+            android:name="com.p5.socialstats.StatsWidget"
+            android:exported="false"
+            android:label="P5 Estrela">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/p5_widget_info" />
+        </receiver>
+
+        <!-- Widget 2: lista de missões do dia -->
+        <receiver
+            android:name="com.p5.socialstats.MissionsWidget"
+            android:exported="false"
+            android:label="P5 Missões do dia">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/p5_missions_info" />
+        </receiver>
+
+        <!-- Widget 3: Calendário Mini (2x2) -->
+        <receiver
+            android:name="com.p5.socialstats.P5WidgetMini"
+            android:exported="false"
+            android:label="P5 Calendário Mini (2x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/p5_widget_mini_info" />
+        </receiver>
+
+        <!-- Widget 4: Calendário Grande (4x4) -->
+        <receiver
+            android:name="com.p5.socialstats.P5WidgetGrande"
+            android:exported="false"
+            android:label="P5 Calendário Grande (4x4)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/p5_widget_grande_info" />
+        </receiver>
+
+        <service
+            android:name="com.p5.socialstats.MissionsService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Lembretes do calendário: dispara a notificação e reagenda depois de reiniciar/atualizar -->
+        <receiver
+            android:name="com.p5.socialstats.ReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.p5.socialstats.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

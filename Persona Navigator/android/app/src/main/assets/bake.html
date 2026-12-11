@@ -1,0 +1,110 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../lib/three.module.js","three/addons/":"../lib/addons/"}}</script>
+</head><body>
+<script type="module">
+// Ferramenta offline: lê velvet_room.fbx, assa as transformações no mundo e descarta
+// os triângulos que nunca aparecem a partir da região de câmera permitida no app.
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+const BLANK='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const b64=(ta)=>{ const u=new Uint8Array(ta.buffer,ta.byteOffset,ta.byteLength); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+
+window.__bake = async (ALLOW) => {
+  const have=new Set(await fetch('../textures/index.json').then(r=>r.json()));
+  const mgr=new THREE.LoadingManager();
+  mgr.setURLModifier(u=>{ if(u.startsWith('data:')||u.startsWith('blob:'))return u; if(!/\.(dds|tga|bmp|png|jpe?g)(\?.*)?$/i.test(u))return u;
+    const m=decodeURIComponent(u).split(/[\\/]/).pop().replace(/\.(dds|tga|bmp|png|jpe?g)$/i,''); return have.has(m)?`../textures/${m}.png`:BLANK;});
+  mgr.addHandler(/\.dds$/i,new THREE.TextureLoader(mgr));
+  const room=await new FBXLoader(mgr).loadAsync('../models/velvet_room.fbx');
+  // as texturas terminam de carregar depois do parse do FBX: espera todas
+  const texs=[]; room.traverse(o=>{ if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m.map) texs.push(m.map); }); });
+  for(let i=0;i<400 && !texs.every(t=>t.image&&(t.image.complete!==false)&&t.image.src); i++) await new Promise(r=>setTimeout(r,50));
+  room.updateMatrixWorld(true); window.__room=room;
+
+  // ---- 1. extrai triângulos no espaço do mundo, agrupados por material efetivo
+  const groups=new Map(); const tri={gk:[],pos:[],uv:[]}; const stats={skinned:0,vcolor:0,meshes:0};
+  const v=new THREE.Vector3(), uvv=new THREE.Vector3();
+  room.traverse(o=>{
+    if(!o.isMesh) return; stats.meshes++; if(o.isSkinnedMesh) stats.skinned++;
+    const g=o.geometry; if(g.attributes.color) stats.vcolor++;
+    const P=g.attributes.position, U=g.attributes.uv, I=g.index;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    const bigSize=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).length();
+    const gl=g.groups.length?g.groups:[{start:0,count:I?I.count:P.count,materialIndex:0}];
+    for(const gr of gl){
+      const m=mats[gr.materialIndex]; if(!m) continue;
+      let kind='normal', texName=null, col, opacity=1, transparent=false;
+      if(m.map){ const src=m.map.image&&m.map.image.src||''; const mm=/textures\/([^\/]+)\.png/.exec(decodeURIComponent(src)); texName=mm?mm[1]:null; }
+      col=m.map?new THREE.Color(0xd8e0ff):m.color.clone(); opacity=m.opacity; transparent=!!m.transparent;
+      if(/shadow/i.test(m.name)){ texName=null; col=new THREE.Color(0x000008); opacity=1; transparent=false;
+        if(bigSize<=450){ kind='shadowSmall'; transparent=true; opacity=0.35; } else kind='shadowBig'; }
+      const isRef=/^(body|hair|face|eye|tan)/i.test(o.name);
+      const key=JSON.stringify([isRef,texName,col.toArray().map(x=>+x.toFixed(5)),+opacity.toFixed(3),transparent,kind,m.map?1:0]);
+      if(!groups.has(key)) groups.set(key,{idx:groups.size,ref:isRef,tex:texName,color:col.toArray().map(x=>+x.toFixed(5)),opacity,transparent,kind,hasMap:!!m.map,map:m.map||null});
+      const G=groups.get(key);
+      let M3=null; if(m.map&&kind==='normal'){ m.map.updateMatrix(); M3=m.map.matrix; }
+      const n=gr.count/3, s0=gr.start/3;
+      for(let t=0;t<n;t++){
+        const ids=[0,1,2].map(k=>{const i=(s0+t)*3+k; return I?I.getX(i):i;});
+        tri.gk.push(G.idx);
+        for(const i of ids){ v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); tri.pos.push(v.x,v.y,v.z);
+          let u=0,w=0; if(U){u=U.getX(i);w=U.getY(i);} if(M3){ uvv.set(u,w,1).applyMatrix3(M3); u=uvv.x;w=uvv.y; } tri.uv.push(u,w); }
+      }
+    }
+  });
+  const N=tri.gk.length; const GK=Uint16Array.from(tri.gk), POS=Float32Array.from(tri.pos), UV=Float32Array.from(tri.uv);
+  const glist=[...groups.values()];
+
+  // ---- 2. passes de ID por triângulo
+  const W=ALLOW.w, H=ALLOW.h;
+  const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true}); renderer.setSize(W,H); renderer.setPixelRatio(1); renderer.autoClear=true;
+  renderer.setClearColor(0x000000,1);
+  const rt=new THREE.WebGLRenderTarget(W,H,{depthBuffer:true}); const buf=new Uint8Array(W*H*4);
+  const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(ALLOW.fov,W/H,2,90000); cam.rotation.order='YXZ';
+  const meshesOpaque=[], meshesTransp=[], mats=[];
+  for(const G of glist){
+    const idxs=[]; for(let t=0;t<N;t++) if(GK[t]===G.idx) idxs.push(t);
+    if(!idxs.length||G.ref) continue;   // Igor estático da sala: não entra no teste de visibilidade
+    const p=new Float32Array(idxs.length*9), u=new Float32Array(idxs.length*6), c=new Uint8Array(idxs.length*9);
+    idxs.forEach((t,j)=>{ p.set(POS.subarray(t*9,t*9+9),j*9); u.set(UV.subarray(t*6,t*6+6),j*6); const id=t+1; for(let k=0;k<3;k++){c[j*9+k*3]=id&255;c[j*9+k*3+1]=(id>>8)&255;c[j*9+k*3+2]=(id>>16)&255;} });
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(p,3)); geo.setAttribute('uv',new THREE.BufferAttribute(u,2)); geo.setAttribute('idc',new THREE.BufferAttribute(c,3,false));
+    const transp=G.transparent; const hasMap=G.hasMap&&G.kind==='normal';
+    const mat=new THREE.ShaderMaterial({ uniforms:{map:{value:hasMap?G.map:null}}, side:THREE.DoubleSide, transparent:transp, blending:THREE.NoBlending, depthWrite:!transp,
+      defines:hasMap?{HAS_MAP:1}:{},
+      vertexShader:'attribute vec3 idc; varying vec3 vId; varying vec2 vUv; void main(){ vId=idc; vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader:'uniform sampler2D map; varying vec3 vId; varying vec2 vUv; void main(){ \n#ifdef HAS_MAP\n if(texture2D(map,vUv).a<0.01) discard; \n#endif\n gl_FragColor=vec4(vId/255.,1.); }' });
+    const mesh=new THREE.Mesh(geo,mat); mesh.frustumCulled=false; scene.add(mesh); (transp?meshesTransp:meshesOpaque).push(mesh); mats.push([mat,transp]);
+  }
+  const visible=new Uint8Array(N);
+  const collect=()=>{ renderer.readRenderTargetPixels(rt,0,0,W,H,buf); for(let i=0;i<W*H;i++){ const id=buf[i*4]|(buf[i*4+1]<<8)|(buf[i*4+2]<<16); if(id>0&&id<=N) visible[id-1]=1; } };
+  const D=Math.PI/180; let nviews=0;
+  const poses=[]; for(const x of ALLOW.x) for(const y of ALLOW.y) for(const z of ALLOW.z) poses.push([x,y,z]);
+  for(const [x,y,z] of poses) for(const yaw of ALLOW.yaw) for(const pitch of ALLOW.pitch){
+    cam.position.set(x,y,z); cam.rotation.set(pitch*D,yaw*D,0); cam.updateMatrixWorld(true); nviews++;
+    // A: só opacos
+    meshesTransp.forEach(m=>m.visible=false); meshesOpaque.forEach(m=>{m.visible=true;m.material.colorWrite=true;});
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene,cam); collect();
+    // B: opacos só profundidade + translúcidos (não bloqueiam)
+    meshesTransp.forEach(m=>m.visible=true); meshesOpaque.forEach(m=>{m.material.colorWrite=false;});
+    renderer.render(scene,cam); collect();
+    meshesOpaque.forEach(m=>{m.material.colorWrite=true;});
+  }
+  renderer.setRenderTarget(null);
+
+  // ---- 3. dilatação de 1 anel (vértices compartilhados) para evitar buracos por pixels perdidos
+  const key=(a)=>Math.round(a[0]*10)+','+Math.round(a[1]*10)+','+Math.round(a[2]*10);
+  const vmap=new Map(); for(let t=0;t<N;t++) for(let k=0;k<3;k++){ const kk=key([POS[t*9+k*3],POS[t*9+k*3+1],POS[t*9+k*3+2]]); let l=vmap.get(kk); if(!l){l=[];vmap.set(kk,l);} l.push(t); }
+  const keep=new Uint8Array(N); let nvis=0; for(let t=0;t<N;t++) if(visible[t]){ nvis++; for(let k=0;k<3;k++){ for(const q of vmap.get(key([POS[t*9+k*3],POS[t*9+k*3+1],POS[t*9+k*3+2]]))) keep[q]=1; } }
+  let nkeep=0; for(let t=0;t<N;t++) nkeep+=keep[t];
+
+  const out={stats:{...stats,tris:N,visible:nvis,kept:nkeep,views:nviews,groups:glist.length},groups:[]};
+  for(const G of glist){
+    const idxs=[]; for(let t=0;t<N;t++) if(GK[t]===G.idx&&(keep[t]||G.ref)) idxs.push(t); if(!idxs.length) continue;
+    const p=new Float32Array(idxs.length*9), u=new Float32Array(idxs.length*6); idxs.forEach((t,j)=>{p.set(POS.subarray(t*9,t*9+9),j*9);u.set(UV.subarray(t*6,t*6+6),j*6);});
+    out.groups.push({ref:G.ref,tex:G.tex,color:G.color,opacity:G.opacity,transparent:G.transparent,kind:G.kind,hasMap:G.hasMap,n:idxs.length,pos:b64(p),uv:b64(u)});
+  }
+  return out;
+};
+window.__ready=true;
+</script></body></html>

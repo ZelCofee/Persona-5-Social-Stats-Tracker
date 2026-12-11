@@ -1,0 +1,36 @@
+{
+  "name": "persona5-social-stats",
+  "version": "1.0.0",
+  "description": "Tracker de atributos sociais no estilo Persona 5",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:open": "npx cap open android",
+    "cap:run": "npm run build && npx cap run android",
+    "cap:copy": "npm run build && npx cap copy"
+  },
+  "keywords": [
+    "persona5",
+    "tracker",
+    "capacitor",
+    "threejs"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "three": "^0.170.0",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.0.0"
+  }
+}
