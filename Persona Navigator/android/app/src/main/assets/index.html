@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<meta name="app-version" content="0.9.0">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Persona 5 Social Stat Tracker & Widget</title>
@@ -5705,6 +5706,175 @@ window.P5_PERSONA_NAMES=[["0001","Metatron",0],["0002","Beelzebub",0],["0003","C
   if(!ready){if(ensure()&&idx>0)go(idx,true);return}
   var sc=scene();if(!sc)return;collect(sc);if(cur)put(cur);
  });
+})();
+</script>
+<!-- ============ Update Checker ============ -->
+<script>
+(function () {
+  'use strict';
+
+  const REPO = 'ZelCofee/Persona-5-Social-Stats-Tracker';
+  const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
+  const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  const LOCAL_KEY = 'p5_last_update_check';
+
+  function getCurrentVersion() {
+    const meta = document.querySelector('meta[name="app-version"]');
+    return meta ? meta.content : '0.0.0';
+  }
+
+  function parseVersion(version) {
+    const match = /^v?(\d+)\.(\d+)\.(\d+)/i.exec(version || '');
+    return match ? match.slice(1).map(Number) : null;
+  }
+
+  function isNewer(remote, local) {
+    const remoteParts = parseVersion(remote);
+    const localParts = parseVersion(local);
+    if (!remoteParts || !localParts) return false;
+    for (let i = 0; i < 3; i++) {
+      if (remoteParts[i] > localParts[i]) return true;
+      if (remoteParts[i] < localParts[i]) return false;
+    }
+    return false;
+  }
+
+  async function checkForUpdate(force = false) {
+    try {
+      if (!force) {
+        const last = parseInt(localStorage.getItem(LOCAL_KEY) || '0', 10);
+        if (Date.now() - last < CHECK_INTERVAL_MS) return null;
+      }
+
+      const res = await fetch(API_URL, {
+        headers: { 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) throw new Error('GitHub API: ' + res.status);
+
+      const release = await res.json();
+      localStorage.setItem(LOCAL_KEY, String(Date.now()));
+
+      const remoteVersion = release.tag_name || release.name;
+      const currentVersion = getCurrentVersion();
+      if (!isNewer(remoteVersion, currentVersion)) return null;
+
+      const apkAsset = (release.assets || []).find(asset =>
+        typeof asset.name === 'string' && asset.name.toLowerCase().endsWith('.apk')
+      );
+
+      return {
+        version: remoteVersion,
+        name: release.name || remoteVersion,
+        apkUrl: apkAsset ? apkAsset.browser_download_url : null,
+        pageUrl: release.html_url
+      };
+    } catch (err) {
+      console.warn('[UpdateChecker] Erro ao verificar atualização:', err);
+      return null;
+    }
+  }
+
+  function showUpdateBanner(info) {
+    if (document.getElementById('p5-update-banner')) return;
+
+    const banner = document.createElement('div');
+    banner.id = 'p5-update-banner';
+    banner.innerHTML = `
+      <div class="p5-update-inner">
+        <div class="p5-update-text">
+          <strong>🎭 Nova versão disponível!</strong>
+          <span></span>
+        </div>
+        <div class="p5-update-actions">
+          <button id="p5-update-download">Baixar APK</button>
+          <button id="p5-update-later">Depois</button>
+        </div>
+      </div>
+    `;
+    banner.querySelector('.p5-update-text span').textContent = info.version + ' está pronta para baixar';
+    document.body.appendChild(banner);
+
+    document.getElementById('p5-update-later').onclick = () => banner.remove();
+    document.getElementById('p5-update-download').onclick = () => {
+      if (info.apkUrl && window.AndroidBridge && typeof window.AndroidBridge.openApkUrl === 'function') {
+        window.AndroidBridge.openApkUrl(info.apkUrl);
+      } else if (info.apkUrl) {
+        window.open(info.apkUrl, '_blank');
+      } else {
+        window.open(info.pageUrl, '_blank');
+      }
+      banner.remove();
+    };
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #p5-update-banner {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #D91616;
+      color: #fff;
+      padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+      z-index: 99999;
+      font-family: 'Inter', sans-serif;
+      box-shadow: 0 -4px 20px rgba(0,0,0,.5);
+      clip-path: polygon(0 0, 100% 4%, 100% 100%, 0 96%);
+      animation: p5SlideUp .4s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes p5SlideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .p5-update-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .p5-update-text { display: flex; flex-direction: column; gap: 2px; }
+    .p5-update-text strong { font-size: 15px; }
+    .p5-update-text span { font-size: 12px; opacity: .9; }
+    .p5-update-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    #p5-update-download, #p5-update-later {
+      font-family: 'Anton', sans-serif;
+      font-size: 13px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      border: none;
+      cursor: pointer;
+      transform: skewX(-8deg);
+    }
+    #p5-update-download {
+      background: #FFC800;
+      color: #0D0D0D;
+      box-shadow: 2px 2px 0 #000;
+    }
+    #p5-update-later {
+      background: transparent;
+      color: #fff;
+      border: 2px solid #fff;
+    }
+    #p5-update-download:active, #p5-update-later:active {
+      transform: skewX(-8deg) translateY(2px);
+    }
+    @media (max-width: 420px) {
+      .p5-update-inner { align-items: flex-start; flex-direction: column; }
+      .p5-update-actions { align-self: flex-end; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  window.addEventListener('load', () => {
+    setTimeout(async () => {
+      const info = await checkForUpdate();
+      if (info) showUpdateBanner(info);
+    }, 3000);
+  });
+
+  window.p5CheckUpdate = () => checkForUpdate(true);
 })();
 </script>
 <div id="p5w"><div id="p5w-mini"></div></div></body>
