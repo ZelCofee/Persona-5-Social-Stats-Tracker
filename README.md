@@ -13,7 +13,7 @@ All rights to the original Persona 5 intellectual property remain with their res
 
 # 🎭 P5 Social Navigator
 
-> An HTML-based project — coming soon to Android — that simulates the social stats from Persona 5, allowing you to live your daily life just like Joker.
+> An HTML-based project — coming to Mobile — that simulates the social stats from Persona 5, allowing you to live your daily life just like Joker.
 
 ![Version](https://img.shields.io/badge/version-0.9.0--beta-red)
 ![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Android-black)
