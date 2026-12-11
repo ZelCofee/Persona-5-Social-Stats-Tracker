@@ -27,7 +27,7 @@ All rights to the original Persona 5 intellectual property remain with their res
 <!-- Substitua os caminhos abaixo por screenshots/GIFs reais -->
 | Stats | Persona 3D | Calendar |
 |-------|-----------|----------|
-| ![stats](screenshots/rankup.gif) | ![persona](screenshots/arsene.gif) | ![calendar](screenshots/calendar.png) |
+| ![stats](screenshots/rankup.gif) | ![persona](screenshots/arsene.gif) | ![calendar](screenshots/calendar.gif) |
 
 ---
 
