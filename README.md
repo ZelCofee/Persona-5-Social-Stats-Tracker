@@ -11,7 +11,7 @@ This project is developed for entertainment and educational purposes only.
 All rights to the original Persona 5 intellectual property remain with their respective owners.
 
 
-# 🎭 P5 Social Stats Tracker
+# 🎭 P5 Social Navigator
 
 > An HTML-based project — coming soon to Android — that simulates the social stats from Persona 5, allowing you to live your daily life just like Joker.
 
