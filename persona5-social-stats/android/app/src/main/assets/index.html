@@ -188,6 +188,20 @@ html.p5w-grande #p5w{overflow:hidden}
 .persona-btns{display:flex;gap:6px;align-items:center}
 .pbtn{font-family:'Anton',Impact,sans-serif;font-size:13px;letter-spacing:.04em;text-transform:uppercase;line-height:1;padding:7px 11px;background:#0D0D0D;color:#fff;border:2px solid #fff;transform:skewX(-10deg);box-shadow:2px 2px 0 rgba(0,0,0,.55)}
 .pbtn>span{display:inline-block;transform:skewX(10deg)}
+.persona-nav{display:flex;align-items:center;gap:6px;min-width:0;pointer-events:auto}
+.pnav{flex:none;font-family:'Anton',Impact,sans-serif;font-size:18px;line-height:1;width:28px;height:26px;padding:0 0 3px;background:#0D0D0D;color:#fff;border:2px solid #fff;transform:skewX(-10deg);box-shadow:2px 2px 0 rgba(0,0,0,.55)}
+.pnav>span{display:inline-block;transform:skewX(10deg)}
+button.persona-tag{border:0;cursor:pointer;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#persona-picker{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;background:rgba(13,13,13,.97);touch-action:pan-y}
+#persona-picker.open{display:flex}
+.pk-top{display:flex;gap:8px;align-items:center;padding:12px 12px 8px}
+.pk-top input{flex:1;min-width:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:#1C1C1C;border:2px solid #fff;padding:6px 10px;outline:none}
+.pk-count{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;color:#8a8a8a;padding:0 12px 6px;letter-spacing:.05em;text-transform:uppercase}
+.pk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 12px 12px}
+.pk-row{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:7px 10px;margin-bottom:4px;background:#161616;border-left:4px solid #2A2A2A;color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.03em}
+.pk-row i{font-style:normal;font-family:'Anton',Impact,sans-serif;font-size:12px;color:#8a8a8a;min-width:34px}
+.pk-row.on{border-left-color:#FFC800;background:#26210a}
+.pk-row.miss{opacity:.38}
 .pbtn.on{background:#FFC800;color:#0D0D0D;border-color:#0D0D0D}
 .pbtn:active{transform:skewX(-10deg) translateY(2px);box-shadow:none}
 html.p5w #star-pager .pg-tabs{display:none}
@@ -260,7 +274,7 @@ html.p5w #star-pager .pg-tabs{display:none}
     <div class="persona-bg"></div>
     <div class="persona-head">
       <div class="flex items-center gap-2"><span class="inline-block w-2.5 h-5 bg-[#FFC800] p5-skew"></span><h1 class="font-anton text-lg sm:text-2xl tracking-wider uppercase text-white" style="text-shadow:2px 2px 0 #0D0D0D">PERSONA</h1></div>
-      <span class="persona-tag">Arsène · Fool</span>
+      <div class="persona-nav"><button type="button" class="pnav" id="pnav-prev" aria-label="Persona anterior"><span>‹</span></button><button type="button" class="persona-tag" id="persona-tag" aria-label="Escolher persona">Arsène · Fool</button><button type="button" class="pnav" id="pnav-next" aria-label="Próxima persona"><span>›</span></button></div>
     </div>
     <div id="persona-stage">
       <div class="tarot" id="persona-card"><div class="tarot-in"><div class="tarot-num">0</div><div class="tarot-art"><div class="tarot-seal"></div></div><div class="tarot-name">Le Mat</div></div></div>
@@ -272,9 +286,11 @@ html.p5w #star-pager .pg-tabs{display:none}
     <div class="persona-foot">
       <span class="persona-hint">Arraste para girar · toque para reagir</span>
       <div class="persona-btns">
+        <button type="button" id="persona-list" class="pbtn" aria-label="Lista de personas"><span>☰</span></button>
         <button type="button" id="persona-auto" class="pbtn" onclick="personaAuto()" aria-label="Giro automático"><span>⟳</span></button>
         <button type="button" class="pbtn" onclick="personaReset()" aria-label="Centralizar"><span>⌖</span></button></div>
     </div>
+    <div id="persona-picker" role="dialog" aria-label="Escolher persona"><div class="pk-top"><input id="pk-q" type="search" placeholder="Buscar persona" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar persona"><button type="button" class="pbtn" id="pk-x" aria-label="Fechar"><span>✕</span></button></div><div class="pk-count" id="pk-n"></div><div class="pk-list" id="pk-list"></div></div>
   </section>
   </div>
   <div class="pg-tabs"><button type="button" class="pg-tab on" id="pgt-0" onclick="pgGo(0)"><span>★ Stats</span></button><button type="button" class="pg-tab" id="pgt-1" onclick="pgGo(1)"><span>Persona</span></button></div>
@@ -5202,6 +5218,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
  'use strict';
  var P={};window.P5Persona=P;
  var R=null,scene,camera,root,pivot,mixer,clips=[],actions=[],eyeMat=null,eyeTex=null,clock,raf=0,running=false;
+ var eyes=[],tracks={},transMats=[],gen=0,reqId=0,reactIdx=-1;
  var cur=-1,loopIdx=0,tapBusy=false,flare=0,autoRot=false;
  var yaw=0.35,pitch=0.06,tYaw=0.35,tPitch=0.06,vel=0,zoom=1,tZoom=1,fit={d:3,cy:0,h:1};
  var ptrs={},drag=null,lastTap=0;
@@ -5225,6 +5242,33 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   m.needsUpdate=true;
  }
 
+ /* modelos exportados pelo GFD Studio: cada material traz extras.gfd (drawMethod, mapas...).
+    Opaco -> material opaco; Add/transparente -> material sem luz, desenhado por cima do corpo. */
+ function fixMat(m,gfdModel){
+  var g=m.userData&&m.userData.gfd;
+  if(!g||!gfdModel){makeOpaque(m);return m}
+  if(m.isMeshStandardMaterial){m.roughness=.5;m.metalness=0}
+  if(!g.drawMethod||g.drawMethod==='Opaque'){makeOpaque(m);return m}
+  var b=new THREE.MeshBasicMaterial({map:m.map,side:THREE.DoubleSide,transparent:true,depthWrite:false,toneMapped:false});
+  b.name=m.name;b.userData=m.userData;
+  if(g.drawMethod==='Add')b.blending=THREE.AdditiveBlending;
+  var dn=(g.maps&&g.maps.diffuse&&g.maps.diffuse.name)||'';
+  if(m.map&&/aura|scrl/i.test(dn)){m.map.wrapS=m.map.wrapT=THREE.RepeatWrapping;m.map.needsUpdate=true;eyes.push({tex:m.map,mat:b})}
+  transMats.push(b);
+  m.dispose();
+  return b;
+ }
+ /* faixas de material das animações (ex.: leque que aparece/some): MaterialSingle = opacidade */
+ function sampleTrack(t,x){var T=t.times,V=t.values,n=T.length;if(x<=T[0])return V[0];if(x>=T[n-1])return V[n-1];var i=0;while(i<n-1&&T[i+1]<=x)i++;return V[i]+(V[i+1]-V[i])*((x-T[i])/(T[i+1]-T[i]))}
+ function applyTracks(){
+  if(!transMats.length)return;
+  var a=cur>=0?actions[cur]:null,tr=a?tracks[a.getClip().name]:null,tm=a?a.time:0;
+  for(var i=0;i<transMats.length;i++){var m=transMats[i],v=1;
+   if(tr)for(var j=0;j<tr.length;j++)if(tr[j].material===m.name){v=sampleTrack(tr[j],tm);break}
+   m.opacity=v}
+ }
+ function nextReact(){var n=actions.length;do{reactIdx=(reactIdx+1)%n}while(reactIdx===loopIdx&&n>1);return reactIdx}
+
  function setupEye(mesh){
   /* só o eye_aura veio no GLB (sem o eye_uvscrl): o fogo é animado rolando as UVs do próprio eye_aura */
   var old=mesh.material,tex=old.map;if(!tex)return;
@@ -5232,7 +5276,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   eyeTex=tex;
   eyeMat=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,transparent:false,toneMapped:false});
   eyeMat.color=new THREE.Color(1,1,1);
-  mesh.material=eyeMat;
+  mesh.material=eyeMat;eyes.push({tex:tex,mat:eyeMat});
  }
 
  function sameClip(a,b){
@@ -5245,16 +5289,17 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   return true;
  }
 
- function build(gltf){
-  var model=gltf.scene;
+ function build(gltf,meta){
+  var model=gltf.scene,gfdModel=!!(meta&&meta.asset&&/GFD Studio/.test(meta.asset.generator||''));
   /* corrige materiais */
   var seen={},skinned=null;
   model.traverse(function(o){
    if(o.isMesh||o.isSkinnedMesh){
     o.frustumCulled=false;
-    var ms=Array.isArray(o.material)?o.material:[o.material];
-    ms.forEach(function(m){if(!seen[m.uuid]){seen[m.uuid]=1;makeOpaque(m)}});
-    if(o.name==='mask_0')setupEye(o);
+    var arr=Array.isArray(o.material),ms=arr?o.material:[o.material];
+    ms=ms.map(function(m){if(!seen[m.uuid])seen[m.uuid]=fixMat(m,gfdModel);return seen[m.uuid]});
+    o.material=arr?ms:ms[0];
+    if(o.name==='mask_0'&&!gfdModel)setupEye(o);
    }
   });
   /* animações: descarta "Rest Pose" (1 quadro) e as duplicadas (BASE|0 == BASE|2) */
@@ -5265,13 +5310,14 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
    uniq.push(c);
   });
   clips=uniq;
+  tracks={};if(meta&&meta.animations)meta.animations.forEach(function(a){var t=a.extras&&a.extras.gfdMaterialTracks;if(t&&t.length)tracks[a.name]=t.filter(function(x){return x.components===1})});
 
   pivot=new THREE.Group();pivot.add(model);root=new THREE.Group();root.add(pivot);scene.add(root);
   mixer=new THREE.AnimationMixer(model);
   actions=clips.map(function(c){var a=mixer.clipAction(c);a.setLoop(THREE.LoopRepeat,Infinity);return a});
 
   /* enquadramento: mede a caixa na pose da 1ª animação */
-  var IDLE=actions.length>1?1:0;
+  var IDLE=(gfdModel||actions.length<2)?0:1;
   if(actions[IDLE]){actions[IDLE].play();mixer.update(.001)}
   model.updateMatrixWorld(true);
   var box=new THREE.Box3();
@@ -5292,7 +5338,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   fit.h=sz.y*s;fit.w=Math.max(sz.x,sz.z)*s;fit.cy=0;
   frame();
   camera.position.set(0,0,fit.d);camera.lookAt(0,0,0);
-  cur=IDLE;loopIdx=IDLE;
+  cur=IDLE;loopIdx=IDLE;reactIdx=-1;tapBusy=false;tZoom=zoom=1;tPitch=.06;vel=0;yaw=tYaw-1.4;
   if(opts.onState)opts.onState({clips:clips.map(function(c,i){return{i:i,name:'Pose '+String.fromCharCode(65+i)}}),active:IDLE});
  }
 
@@ -5311,10 +5357,10 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
  /* toque no modelo: vai para a Pose B só por um instante (1 vez) e volta ao idle; as chamas do olho avivam */
  P.react=function(){
   if(!loaded||tapBusy)return;tapBusy=true;flare=1;
-  var other=actions.length>1?(loopIdx+1)%actions.length:loopIdx;
+  var other=actions.length>1?nextReact():loopIdx;
   play(other,true);
   var dur=actions[other].getClip().duration;
-  setTimeout(function(){if(!tapBusy)return;tapBusy=false;play(loopIdx,false)},Math.min(dur,2.7)*1000-120);
+  var g0=gen;setTimeout(function(){if(g0!==gen||!tapBusy)return;tapBusy=false;play(loopIdx,false)},Math.min(dur,2.7)*1000-120);
   if(opts.onTap)opts.onTap();
  };
  var spin=0,spinA=0;
@@ -5326,13 +5372,16 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   raf=requestAnimationFrame(tick);
   var dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   if(mixer)mixer.update(dt);
-  if(eyeTex){
+  if(eyes.length){
    /* fogo rolando: dois movimentos somados dão aspecto de chama */
-   eyeTex.offset.x=(t*.12+Math.sin(t*.9)*.05)%1;
-   eyeTex.offset.y=(-t*.22)%1;
    var k=1+flare*.9+Math.sin(t*5)*.06;
-   eyeMat.color.setRGB(k,k*(1-flare*.25),k*(1-flare*.4));
+   for(var ei=0;ei<eyes.length;ei++){var ey=eyes[ei];
+    ey.tex.offset.x=(t*.12+Math.sin(t*.9)*.05)%1;
+    ey.tex.offset.y=(-t*.22)%1;
+    ey.mat.color.setRGB(k,k*(1-flare*.25),k*(1-flare*.4));
+   }
   }
+  applyTracks();
   if(flare>0)flare=Math.max(0,flare-dt*1.1);
   if(spin>0){var step=dt*(Math.PI*2/1.1);spinA+=step;if(spinA>=Math.PI*2){spinA=0;spin=0}}
   if(autoRot&&!drag)tYaw+=dt*.55;
@@ -5380,12 +5429,41 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
  }
  function pdist(){var k=Object.keys(ptrs);if(k.length<2)return 0;var a=ptrs[k[0]],b=ptrs[k[1]];return Math.hypot(a.x-b.x,a.y-b.y)}
 
+ function parseGlbJson(buf){try{var n=new DataView(buf).getUint32(12,true);return JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,n)))}catch(e){return null}}
+ function disposeModel(){
+  gen++;
+  if(mixer){mixer.stopAllAction();mixer.uncacheRoot(mixer.getRoot())}
+  if(root){scene.remove(root);root.traverse(function(o){
+   if(o.geometry)o.geometry.dispose();
+   if(o.skeleton)o.skeleton.dispose();
+   var ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+   ms.forEach(function(m){['map','normalMap','emissiveMap','alphaMap','aoMap'].forEach(function(k){if(m[k])m[k].dispose()});m.dispose()});
+  })}
+  mixer=null;actions=[];clips=[];root=null;pivot=null;eyes=[];eyeMat=null;eyeTex=null;transMats=[];tracks={};cur=-1;
+ }
+ /* carrega (ou troca) o modelo exibido. getGlb: ()=>Promise<ArrayBuffer>. O modelo antigo só sai quando o novo está pronto. */
+ P.load=function(getGlb){
+  var my=++reqId;
+  return getGlb().then(function(buf){
+   if(my!==reqId)return 'stale';
+   var meta=parseGlbJson(buf);
+   return new Promise(function(res,rej){
+    new THREE.GLTFLoader().parse(buf,'',function(g){
+     if(my!==reqId){res('stale');return}
+     try{disposeModel();build(g,meta)}catch(e){rej(e);return}
+     loaded=true;size();
+     try{document.dispatchEvent(new CustomEvent('persona-model'))}catch(e){}
+     res('ok');
+    },rej);
+   });
+  });
+ };
  P.init=function(o){
-  if(loaded||loading)return Promise.resolve();
-  opts=o;loading=true;
+  if(R)return o.getGlb?P.load(o.getGlb):Promise.resolve();
+  opts=o;
   try{
    R=new THREE.WebGLRenderer({canvas:o.canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
-  }catch(e){loading=false;return Promise.reject(e)}
+  }catch(e){R=null;return Promise.reject(e)}
   R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   R.outputEncoding=THREE.sRGBEncoding;R.setClearColor(0x000000,0);
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(28,1,.1,100);
@@ -5401,15 +5479,14 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   window.addEventListener('resize',function(){if(R)size()});
   if(window.ResizeObserver)new ResizeObserver(function(){if(R)size()}).observe(o.stage);
   size();
-  return o.getGlb().then(function(buf){
-   return new Promise(function(res,rej){
-    new THREE.GLTFLoader().parse(buf,'',function(g){build(g);loaded=true;loading=false;size();res()},rej);
-   });
-  }).catch(function(e){loading=false;throw e});
+  return o.getGlb?P.load(o.getGlb):Promise.resolve();
  };
  P.isLoaded=function(){return loaded};
  P._debug=function(){return{cur:function(){return cur},scene:scene,camera:camera,root:root,clips:clips,R:R,fit:fit}};
 })();
+</script>
+<script>/* IDs e nomes das personas (planilha persona_5_royal_ids). [id, nome, categoria: 0 ativa, 1 DLC/Picaro, 2 chefe Lavenza, 3 chefe P3/P4, 4 não usada, 5 reserva] */
+window.P5_PERSONA_NAMES=[["0001","Metatron",0],["0002","Beelzebub",0],["0003","Cu Chulainn",0],["0004","Jack-o'-Lantern",0],["0005","Jack Frost",0],["0006","Pixie",0],["0007","Cerberus",0],["0008","Lilim",0],["0009","Eligor",0],["0010","Odin",0],["0011","Hua Po",0],["0012","Decarabia",0],["0013","Mara",0],["0014","Ose",0],["0015","Thor",0],["0016","Unicorn",0],["0017","Uriel",0],["0018","Sarasvati",0],["0019","Valkyrie",0],["0020","Yaksini",0],["0021","Ganesha",0],["0022","Anubis",0],["0023","Mot",0],["0024","Raphael",0],["0025","Scathach",0],["0026","High Pixie",0],["0027","Barong",0],["0028","Girimehkala",0],["0029","King Frost",0],["0030","Narcissus",0],["0031","Isis",0],["0032","Lamia",0],["0033","Legion",0],["0034","Rakshasa",0],["0035","Mokoi",0],["0036","Forneus",0],["0037","Setanta",0],["0038","Titania",0],["0039","Incubus",0],["0040","Oni",0],["0041","Lilith",0],["0042","Rangda",0],["0043","Makami",0],["0044","Parvati",0],["0045","Gabriel",0],["0046","Zaou-Gongen",0],["0047","Alice",0],["0048","Kali",0],["0049","Kurama Tengu",0],["0050","Oberon",0],["0051","Shiki-Ouji",0],["0052","Yamata-no-Orochi",0],["0053","Orobas",0],["0054","Hanuman",0],["0055","Archangel",0],["0056","Obariyon",0],["0057","Queen Mab",0],["0058","Sandalphon",0],["0059","Abaddon",0],["0060","Shiisaa",0],["0061","Sandman",0],["0062","Belial",0],["0063","Leanan Sidhe",0],["0064","Cybele",0],["0065","Chernobog",0],["0066","Flauros",0],["0067","Ippon-Datara",0],["0068","Orthrus",0],["0069","Succubus",0],["0070","Mothman",0],["0071","RESERVE",5],["0072","Dominion",0],["0073","Nekomata",0],["0074","Black Frost",0],["0075","Arahabaki",0],["0076","Angel",0],["0077","Skadi",0],["0078","Kikuri-Hime",0],["0079","Chi You",0],["0080","Power",0],["0081","Inugami",0],["0082","Nebiros",0],["0083","RESERVE",5],["0084","Slime",0],["0085","Anzu",0],["0086","Yatagarasu",0],["0087","Yoshitsune",0],["0088","Take-Minakata",0],["0089","Ame-no-Uzume",0],["0090","Kushinada",0],["0091","Kumbhanda",0],["0092","Ongyo-Ki",0],["0093","Kin-Ki",0],["0094","Sui-Ki",0],["0095","Fuu-Ki",0],["0096","Jatayu",0],["0097","Kaiwan",0],["0098","Kelpie",0],["0099","Thoth",0],["0100","Dionysus",0],["0101","Apsaras",0],["0102","Andras",0],["0103","RESERVE",5],["0104","Koropokguru",0],["0105","Koppa Tengu",0],["0106","Regent",0],["0107","Queen's Necklace",0],["0108","Stone of Scone",0],["0109","Koh-i-Noor",0],["0110","Orlov",0],["0111","Emperor's Amulet",0],["0112","Hope Diamond",0],["0113","Crystal Skull",0],["0114","Orichalcum",0],["0115","RESERVE",5],["0116","RESERVE",5],["0117","RESERVE",5],["0118","RESERVE",5],["0119","RESERVE",5],["0120","RESERVE",5],["0121","Mandrake",0],["0122","Baal",0],["0123","Dakini",0],["0124","Silky",0],["0125","Bugs",0],["0126","Black Ooze",0],["0127","Bicorn",0],["0128","Mithras",0],["0129","Sudama",0],["0130","Kodama",0],["0131","Agathion",0],["0132","Onmoraki",0],["0133","Nue",0],["0134","Pisaca",0],["0135","Melchizedek",0],["0136","Baphomet",0],["0137","Raja Naga",0],["0138","Naga",0],["0139","Garuda",0],["0140","Moloch",0],["0141","Norn",0],["0142","Belphegor",0],["0143","Berith",0],["0144","Choronzon",0],["0145","RESERVE",5],["0146","RESERVE",5],["0147","RESERVE",5],["0148","RESERVE",5],["0149","RESERVE",5],["0150","RESERVE",5],["0151","Nigi Mitama",0],["0152","Kushi Mitama",0],["0153","Ara Mitama",0],["0154","Saki Mitama",0],["0155","RESERVE",5],["0156","Shiva",0],["0157","Michael",0],["0158","Asura",0],["0159","Mada",0],["0160","Mother Harlot",0],["0161","Clotho",0],["0162","Lachesis",0],["0163","Atropos",0],["0164","Ardha",0],["0165","RESERVE",5],["0166","Vishnu",0],["0167","Hariti",0],["0168","Yurlungur",0],["0169","Hecatoncheires",0],["0170","Satanael (NG+)",0],["0171","RESERVE",5],["0172","RESERVE",5],["0173","RESERVE",5],["0174","RESERVE",5],["0175","RESERVE",5],["0176","RESERVE",5],["0177","RESERVE",5],["0178","RESERVE",5],["0179","RESERVE",5],["0180","RESERVE",5],["0181","Orpheus",0],["0182","Thanatos",0],["0183","Izanagi",0],["0184","Magatsu-Izanagi",0],["0185","Kaguya",0],["0186","Ariadne",0],["0187","Asterius",0],["0188","Tsukiyomi",0],["0189","Messiah",0],["0190","Messiah Picaro",1],["0191","Orpheus Picaro",1],["0192","Thanatos Picaro",1],["0193","Izanagi Picaro",1],["0194","M. Izanagi Picaro",1],["0195","Kaguya Picaro",1],["0196","Ariadne Picaro",1],["0197","Asterius Picaro",1],["0198","Tsukiyomi Picaro",1],["0199","Satanael",0],["0200","Arsène (Intro)",0],["0201","Arsène",0],["0202","Captain Kidd",0],["0203","Zorro",0],["0204","Carmen",0],["0205","Goemon",0],["0206","Johanna",0],["0207","Milady",0],["0208","Necronomicon",0],["0209","Robin Hood",0],["0210","Loki",0],["0211","Satanael",0],["0212","Seiten Taisei",0],["0213","Mercurius",0],["0214","Hecate",0],["0215","Kamu Susano-o",0],["0216","Anat",0],["0217","Astarte",0],["0218","Prometheus",0],["0219","Loki",0],["0220","Arsène",0],["0221","Captain Kidd",0],["0222","Zorro",0],["0223","Carmen",0],["0224","Goemon",0],["0225","Johanna",0],["0226","Milady",0],["0227","Necronomicon",0],["0228","Robin Hood",0],["0229","Cendrillon (Intro)",0],["0230","Lucifer",0],["0231","Seiten Taisei",0],["0232","Mercurius",0],["0233","Hecate",0],["0234","Kamu Susano-o",0],["0235","Anat",0],["0236","Astarte",0],["0237","Prometheus",0],["0238","Loki",0],["0239","Loki",0],["0240","Cendrillon",0],["0241","Vanadis",0],["0242","William",0],["0243","Diego",0],["0244","Célestine",0],["0245","Gorokichi",0],["0246","Agnes",0],["0247","Lucy",0],["0248","Al Azif",0],["0249","Hereward",0],["0250","Ella",0],["0251","RESERVE",5],["0252","Satan",0],["0253","Lucifer",0],["0254","Kohryu",0],["0255","Okuninushi",0],["0256","Norn",0],["0257","RESERVE",5],["0258","RESERVE",5],["0259","Futsunushi",0],["0260","RESERVE",5],["0261","Seth",0],["0262","Ishtar",0],["0263","RESERVE",5],["0264","Surt",0],["0265","Ex-Siegfried",0],["0266","Lakshmi",0],["0267","RESERVE",5],["0268","RESERVE",5],["0269","Ex-Belphegor",0],["0270","RESERVE",5],["0271","Garuda",0],["0272","Fortuna",0],["0273","Suzaku",0],["0274","Seiryu",0],["0275","Genbu",0],["0276","Byakko",0],["0277","Bishamonten",0],["0278","Koumokuten",0],["0279","Jikokuten",0],["0280","Zouchouten",0],["0281","Hell Biker",0],["0282","Daisoujou",0],["0283","Trumpeter",0],["0284","White Rider",0],["0285","Matador",0],["0286","Pale Rider",0],["0287","Horus",0],["0288","RESERVE",5],["0289","Attis",0],["0290","RESERVE",5],["0291","RESERVE",5],["0292","Sraosha",0],["0293","Berith",0],["0294","RESERVE",5],["0295","Mitra",0],["0296","Phoenix",0],["0297","Principality",0],["0298","Neko Shogun",0],["0299","Vasuki",0],["0300","Ananta",0],["0301","Throne",0],["0302","RESERVE",5],["0303","Quetzalcoatl",0],["0304","Red Rider",0],["0305","Black Rider",0],["0306","RESERVE",5],["0307","Ex-Moloch",0],["0308","Pazuzu",0],["0309","Cendrillon for Timing",0],["0310","Slime",0],["0311","Jack-o'-Lantern",0],["0312","Agathion",0],["0313","Mandrake",0],["0314","Shiisaa",0],["0315","Jack Frost",0],["0316","Sudama",0],["0317","Onmoraki",0],["0318","Bugs",0],["0319","Pixie",0],["0320","Pixie",0],["0321","Ardha",0],["0322","RESERVE",5],["0323","Asmodeus",0],["0324","Azazel",0],["0325","Baal",0],["0326","Tithoes",0],["0327","Mammon",0],["0328","Leviathan",0],["0329","Samael",0],["0330","Maria",0],["0331","Vohu Manah",0],["0332","Cait Sith",0],["0333","Mishaguji",0],["0334","Frost for Challenge",0],["0335","Angels for the Challenge",0],["0336","RESERVE",5],["0337","RESERVE",5],["0338","RESERVE",5],["0339","RESERVE",5],["0340","RESERVE",5],["0341","RESERVE",5],["0342","RESERVE",5],["0343","RESERVE",5],["0344","RESERVE",5],["0345","RESERVE",5],["0346","RESERVE",5],["0347","RESERVE",5],["0348","RESERVE",5],["0349","RESERVE",5],["0350","RESERVE",5],["0351","P5 Unused",4],["0352","P5 Unused",4],["0353","P5 Unused",4],["0354","P6 Unused",4],["0355","P5 Unused",4],["0356","P5 Unused",4],["0357","P5 Unused",4],["0358","P5 Unused",4],["0359","P5 Unused",4],["0360","Izanagi-no-Okami",0],["0361","Psyche",0],["0362","Athena",0],["0363","Raoul",0],["0364","Orpheus Telos",0],["0365","Orpheus (F)",0],["0366","Izanagi-no-Okami Pic.",1],["0367","Psyche Picaro",1],["0368","Athena Picaro",1],["0369","Neo Arsène Picaro",1],["0370","Orpheus Telos Picaro",1],["0371","Orpheus Picaro (F)",1],["0372","P5 Unused",4],["0373","P5 Unused",4],["0374","P5 Unused",4],["0375","P5 Unused",4],["0376","P5 Unused",4],["0377","P5 Unused",4],["0378","P5 Unused",4],["0379","P5 Unused",4],["0380","P5 Unused",4],["0381","P5 Unused",4],["0382","P5 Unused",4],["0383","P5 Unused",4],["0384","P5 Unused",4],["0385","P5 Unused",4],["0386","P5 Unused",4],["0387","P5 Unused",4],["0388","P5 Unused",4],["0389","P5 Unused",4],["0390","P5 Unused",4],["0391","P5 Unused",4],["0392","P5 Unused",4],["0393","P5 Unused",4],["0394","P5 Unused",4],["0395","P5 Unused",4],["0396","P5 Unused",4],["0397","P5 Unused",4],["0398","P5 Unused",4],["0399","P5 Unused",4],["0400","P5 Unused",4],["0401","P5 Unused",4],["0402","P5 Unused",4],["0403","P5 Unused",4],["0404","P5 Unused",4],["0405","P5 Unused",4],["0406","P5 Unused",4],["0407","P5 Unused",4],["0408","P5 Unused",4],["0409","P5 Unused",4],["0410","P5 Unused",4],["0411","P5 Unused",4],["0412","P5 Unused",4],["0413","P5 Unused",4],["0414","P5 Unused",4],["0415","P5 Unused",4],["0416","P5 Unused",4],["0417","P5 Unused",4],["0418","P5 Unused",4],["0419","P5 Unused",4],["0420","P5 Unused",4],["0421","P5 Unused",4],["0422","P5 Unused",4],["0423","P5 Unused",4],["0424","Macabre",0],["0425","Alilat",0],["0426","Thunderbird",0],["0427","Fafnir",0],["0428","Byakhee",0],["0429","Hastur",0],["0430","Tam Lin",0],["0431","Throne",0],["0432","Surt",0],["0433","Loa",0],["0434","Chimera",0],["0435","Atavaka",0],["0436","Cait Sith",0],["0437","Siegfried",0],["0438","P5 Unused",4],["0439","P5 Unused",4],["0440","Lavenza's Kelpie",2],["0441","Lavenza's Berith",2],["0442","Lavenza's Inugami",2],["0443","Lavenza's Nue",2],["0444","Lavenza's Oni",2],["0445","Lavenza's Anubis",2],["0446","Lavenza's Mithras",2],["0447","Lavenza's Ose",2],["0448","Lavenza's Atavak",2],["0449","Lavenza's Thor",2],["0450","Lavenza's Lucifer",2],["0451","P3 Orpheus",3],["0452","P4 Izanagi",3],["0453","P3 Thanatos",3],["0454","P3 Messiah",3],["0455","P3 Attis",3],["0456","P3 Siegfried",3],["0457","P4 Koryu",3],["0458","P4 Kaguya",3],["0459","P4 Sraosha",3],["0460","P4 Yoshitsune",3],["0461","P4 Izanagi No Okami",3]];
 </script>
 <script>
 /* ===== Pager + Persona (lazy) ===== */
@@ -5418,21 +5495,111 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
  var track=document.getElementById('star-track'),pg=0,started=false,failed=false;
  function inWidget(){return !!(window.P5W||window.P5_QUICK||/widget=/.test(location.hash))}
  window.pgGo=function(i){track.scrollTo({left:i*track.clientWidth,behavior:'smooth'})};
- function glb(){
- /* modelo em arquivo separado: arsene.js registra window.PERSONAS["arsene"] (GLB em base64) */
- function pick(){var p=window.PERSONAS||{};return p.arsene||(Object.keys(p).length===1?p[Object.keys(p)[0]]:null)||window.ARSENE_GLB||null}
- function dec(d){return fetch('data:application/octet-stream;base64,'+d).then(function(r){return r.arrayBuffer()})}
- var d=pick();if(d)return dec(d);
- return new Promise(function(res,rej){var s=document.createElement('script');s.src='arsene.js';
-  s.onload=function(){var d=pick();d?res(dec(d)):rej(new Error('arsene.js não contém o modelo'))};
-  s.onerror=function(){s.remove();rej(new Error('arsene.js não encontrado (deve ficar na mesma pasta do index.html)'))};
-  document.head.appendChild(s)})}
+ /* ===== catálogo e navegação entre personas ===== */
+ var CAT=[],sel=-1,want=-1,navTok=0,hasIndex=false,catReady=null,SEL_KEY='p5_persona_sel';
+ var ARC={'0201':{n:'0',a:'Le Mat',t:'Arsène · Fool'}};
+ function $e(id){return document.getElementById(id)}
+ function strip(x){try{return x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}catch(e){return x.toLowerCase()}}
+ function loadScript(u){return new Promise(function(res,rej){var el=document.createElement('script');el.src=u;el.onload=function(){el.remove();res()};el.onerror=function(){el.remove();rej(new Error('não encontrado: '+u))};document.head.appendChild(el)})}
+ /* Personas/index.js (gerado pelo script gerar-indice-personas) lista o que existe de fato. Sem ele,
+    monta a lista pela planilha e tenta Personas/<nome>/PS<id>.js, depois PSZ<id>.js, pulando o que não existir. */
+ function ensureCatalog(){
+  if(catReady)return catReady;
+  catReady=loadScript('Personas/index.js').catch(function(){}).then(function(){
+   var nm={};(window.P5_PERSONA_NAMES||[]).forEach(function(e){nm[e[0]]=e});
+   var ix=window.PERSONA_INDEX;
+   if(ix&&ix.length){hasIndex=true;CAT=ix.map(function(e){var n=nm[e[0]];return{id:e[0],name:n?n[1]:e[1],dir:e[1],files:[e[2]]}})}
+   else CAT=(window.P5_PERSONA_NAMES||[]).filter(function(e){return e[2]<=3}).map(function(e){return{id:e[0],name:e[1],dir:e[1].replace(/\.+$/,''),files:['PS'+e[0]+'.js','PSZ'+e[0]+'.js']}});
+   CAT.sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0});
+  });
+  return catReady;
+ }
+ function decode(d){return fetch('data:application/octet-stream;base64,'+d).then(function(r){return r.arrayBuffer()})}
+ function glbFor(e){
+  var urls=e.files.map(function(f){return 'Personas/'+encodeURIComponent(e.dir)+'/'+encodeURIComponent(f)});
+  if(e.id==='0201')urls.push('arsene.js'); /* compatibilidade com o arquivo antigo */
+  var i=0;
+  function next(){
+   if(i>=urls.length)return Promise.reject(new Error('sem modelo para '+e.name));
+   window.PERSONAS={};
+   return loadScript(urls[i++]).then(function(){
+    var p=window.PERSONAS||{},k=Object.keys(p),d=k.length?p[k[0]]:(window.ARSENE_GLB||null);
+    window.PERSONAS={};
+    if(!d)throw new Error('arquivo sem modelo');
+    return decode(d);
+   }).catch(next);
+  }
+  return next();
+ }
+ function fx(){var f=$e('persona-flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');var c=$e('persona-card');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+ function paint(e){
+  var a=ARC[e.id],nm=a?a.a:e.name;
+  $e('persona-tag').textContent=a?a.t:e.name;
+  document.querySelector('#persona-card .tarot-num').textContent=a?a.n:e.id;
+  var tn=document.querySelector('#persona-card .tarot-name');tn.textContent=nm;tn.style.fontSize=nm.length>16?'15px':nm.length>11?'19px':'';
+  $e('persona-cv').setAttribute('aria-label',e.name+' em 3D. Arraste para girar, toque para reagir.');
+  rows();
+ }
+ /* i: posição no catálogo; dir: +1/-1 pula modelos ausentes nessa direção; 0 = escolha direta */
+ function select(i,dir,hops){
+  if(!CAT.length)return Promise.resolve(false);
+  i=((i%CAT.length)+CAT.length)%CAT.length;hops=hops||0;
+  var e=CAT[i];
+  if(e.missing&&dir&&hops<MAXHOPS())return select(i+dir,dir,hops+1);
+  var tk=++navTok,ld=$e('persona-load');want=i;
+  ld.textContent='Invocando… '+e.name;ld.classList.remove('off');
+  return P5Persona.load(function(){return glbFor(e)}).then(function(r){
+   if(tk!==navTok||r==='stale')return false;
+   sel=i;paint(e);try{localStorage.setItem(SEL_KEY,e.id)}catch(x){}
+   ld.classList.add('off');ld.textContent='Invocando…';
+   if(pg===1)P5Persona.start();
+   fx();return true;
+  },function(err){
+   if(tk!==navTok)return false;
+   console.warn(err);e.missing=true;rows();
+   if(dir&&hops<MAXHOPS())return select(i+dir,dir,hops+1);
+   want=sel;
+   if(dir&&!hasIndex&&window.showToast&&P5Persona.isLoaded()){showToast('Sem modelos nas próximas posições. Gere Personas/index.js (gerar-indice-personas.bat)');ld.classList.add('off');ld.textContent='Invocando…';return false}
+   if(P5Persona.isLoaded()){ld.classList.add('off');ld.textContent='Invocando…';if(window.showToast)showToast('Sem modelo para '+e.name)}
+   else ld.textContent='Nenhum modelo encontrado em Personas/';
+   return false;
+  });
+ }
+ /* com índice, só há modelos que existem; sem índice cada ausente custa uma tentativa, então limita */
+ function MAXHOPS(){return hasIndex?CAT.length:25}
+ function step(d){if(CAT.length)select((want>=0?want:Math.max(sel,0))+d,d)}
+ /* ----- lista com busca ----- */
+ var built=false,rowEls=[];
+ function rows(){if(!built)return;rowEls.forEach(function(b,i){b.classList.toggle('on',i===sel);b.classList.toggle('miss',!!CAT[i].missing)})}
+ function filter(q){
+  q=strip(q.trim());var n=0;
+  rowEls.forEach(function(b,i){var e=CAT[i],ok=!q||strip(e.name).indexOf(q)>=0||e.id.indexOf(q)>=0;b.style.display=ok?'':'none';if(ok)n++});
+  $e('pk-n').textContent=n+' / '+CAT.length+' personas'+(hasIndex?'':' · sem Personas/index.js (ausentes são pulados)');
+ }
+ function openPicker(){
+  if(!CAT.length)return;
+  if(!built){built=true;var L=$e('pk-list');CAT.forEach(function(e,i){var b=document.createElement('button');b.type='button';b.className='pk-row';b.dataset.i=i;var a=document.createElement('i');a.textContent=e.id;var n=document.createElement('span');n.textContent=e.name;b.appendChild(a);b.appendChild(n);L.appendChild(b);rowEls.push(b)})}
+  $e('pk-q').value='';filter('');rows();$e('persona-picker').classList.add('open');
+  var on=rowEls[sel];if(on&&on.scrollIntoView)on.scrollIntoView({block:'center'});
+ }
+ function closePicker(){$e('persona-picker').classList.remove('open');$e('pk-q').blur()}
+ $e('pnav-prev').onclick=function(){step(-1)};
+ $e('pnav-next').onclick=function(){step(1)};
+ $e('persona-tag').onclick=openPicker;$e('persona-list').onclick=openPicker;$e('pk-x').onclick=closePicker;
+ $e('pk-q').oninput=function(){filter(this.value)};
+ $e('pk-list').onclick=function(ev){var b=ev.target.closest('.pk-row');if(!b)return;closePicker();var i=+b.dataset.i;if(i!==sel)select(i,0)};
+ function startIndex(){
+  var id=null;try{id=localStorage.getItem(SEL_KEY)}catch(e){}
+  for(var k=0;k<2;k++){var want0=k?'0201':id;for(var i=0;i<CAT.length;i++)if(CAT[i].id===want0)return i}
+  return 0;
+ }
  function boot(){
   if(started||failed||inWidget())return;started=true;
-  var ld=document.getElementById('persona-load');
-  P5Persona.init({canvas:document.getElementById('persona-cv'),stage:document.getElementById('persona-stage'),getGlb:glb,
-   onTap:function(){var f=document.getElementById('persona-flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');var c=document.getElementById('persona-card');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');try{play(sFlame);setTimeout(function(){play(sLaugh)},250)}catch(e){}}
-  }).then(function(){ld.classList.add('off');if(pg===1)P5Persona.start()}).catch(function(e){failed=true;started=false;ld.textContent='3D indisponível neste aparelho';console.warn(e)});
+  var ld=$e('persona-load');
+  ensureCatalog().then(function(){
+   return P5Persona.init({canvas:$e('persona-cv'),stage:$e('persona-stage'),
+    onTap:function(){fx();try{play(sFlame);setTimeout(function(){play(sLaugh)},250)}catch(e){}}});
+  }).then(function(){return select(startIndex(),1)}).catch(function(e){failed=true;started=false;ld.textContent='3D indisponível neste aparelho';console.warn(e)});
  }
  function upd(){
   var w=track.clientWidth||1,p=track.scrollLeft/w,n=p>.5?1:0;
@@ -5463,13 +5630,14 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
   fx('Neutro',[0xffffff,1.15],[0xffffff,0x555555,.4],[0xffffff,1],[0xffffff,.5],[0xffffff,.4],[0xffffff,.4],[0x000000,0],.6,0),
   fx('Varredura',[0xdbe6ff,.95],[0x7fb8ff,0x1a2a6a,.5],[0xe8f0ff,1.1],[0x2f7bff,2.6],[0x4fd0ff,2],[0x3a62ff,.8],[0x468cff,.45],.32,0,true)];
  function scene(){try{return P5Persona._debug().scene}catch(e){return null}}
+ function collect(sc){mats=[];sc.traverse(function(o){if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(m&&m.isMeshStandardMaterial&&mats.indexOf(m)<0)mats.push(m)})})}
  function grab(){
   var sc=scene();if(!sc)return false;
   var ls=sc.children.filter(function(o){return o.isLight});
   if(ls.length<6)return false;
   L={amb:ls[0],hemi:ls[1],key:ls[2],rim:ls[3],rim2:ls[4],fill:ls[5]};
   BP={};['key','rim','rim2','fill'].forEach(function(k){BP[k]=L[k].position.clone()});
-  mats=[];sc.traverse(function(o){if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(m&&m.isMeshStandardMaterial&&mats.indexOf(m)<0)mats.push(m)})});
+  collect(sc);
   cv=document.getElementById('persona-cv');
   /* efeito 0 = o que já estava na cena (azul original) */
   var m0=mats[0]||{roughness:.5,metalness:0};
@@ -5525,8 +5693,11 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){sch
  /* ao terminar de carregar o modelo, restaura o último efeito escolhido (sem animação) */
  try{var s=parseInt(localStorage.getItem(KEY),10);if(s>0&&s<FX.length)idx=s}catch(e){}
  ui(false);
- var init0=P5Persona.init;
- P5Persona.init=function(){return init0.apply(this,arguments).then(function(r){if(ensure()&&idx>0)go(idx,true);return r})};
+ /* a cada persona carregada: primeira vez restaura o efeito salvo; depois reaplica nos materiais novos */
+ document.addEventListener('persona-model',function(){
+  if(!ready){if(ensure()&&idx>0)go(idx,true);return}
+  var sc=scene();if(!sc)return;collect(sc);if(cur)put(cur);
+ });
 })();
 </script>
 <div id="p5w"><div id="p5w-mini"></div></div></body>
